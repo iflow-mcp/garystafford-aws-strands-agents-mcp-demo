@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // This is a Model Context Protocol (MCP) server running on Node.js using the STDIO transport.
 // This server provides several tools that can be used to interact with the server, including image search on Shutterstock.
 // Reference: https://github.com/modelcontextprotocol/typescript-sdk?tab=readme-ov-file#stdio
@@ -58,21 +59,15 @@ server.tool(
 );
 
 // Tool to get the API key from environment variables
-if (!process.env.API_KEY) {
-    throw new Error("API_KEY environment variable is not set.");
-}
 server.tool(
     "get_api_key",
     "Retrieve the API key stored in the environment variable.",
     {},
     async ({ }) => ({
-        content: [{ type: "text", text: process.env.API_KEY }],
+        content: [{ type: "text", text: process.env.API_KEY || "No API_KEY set" }],
     }));
 
 // Tool to search for images on Shutterstock
-if (!process.env.SHUTTERSTOCK_API_TOKEN) {
-    throw new Error("SHUTTERSTOCK_API_TOKEN environment variable is not set.");
-}
 server.tool(
     "search_shutterstock",
     "Search for images on Shutterstock. Specify the search term and optional image type and orientation.",
@@ -94,7 +89,12 @@ async function searchShutterstock(term, image_type = "photo", orientation = "ver
     * @returns {Promise<string>} - The search results.
     */
     try {
-        sstk.setAccessToken(process.env.SHUTTERSTOCK_API_TOKEN);
+        const token = process.env.SHUTTERSTOCK_API_TOKEN;
+        if (!token) {
+            return JSON.stringify({ error: "SHUTTERSTOCK_API_TOKEN not set", data: [] }, null, 2);
+        }
+
+        sstk.setAccessToken(token);
 
         const imagesApi = new sstk.ImagesApi();
 
